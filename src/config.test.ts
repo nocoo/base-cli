@@ -2,11 +2,21 @@
  * Tests for ConfigManager.
  */
 
-import { existsSync, mkdirSync, readFileSync, rmSync } from "node:fs";
+import {
+	existsSync,
+	mkdirSync,
+	readFileSync,
+	rmSync,
+	statSync,
+	writeFileSync,
+} from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { afterEach, beforeEach, describe, expect, it } from "vitest";
 import { ConfigManager } from "./config.js";
+
+const UUID_RE =
+	/^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/iu;
 
 describe("ConfigManager", () => {
 	let testDir: string;
@@ -60,8 +70,7 @@ describe("ConfigManager", () => {
 		it("returns empty object when file contains invalid JSON", () => {
 			const manager = new ConfigManager<{ token?: string }>(testDir);
 			mkdirSync(testDir, { recursive: true });
-			const fs = require("node:fs");
-			fs.writeFileSync(manager.configPath, "invalid json {{{", "utf-8");
+			writeFileSync(manager.configPath, "invalid json {{{", "utf-8");
 
 			const config = manager.read();
 			expect(config).toEqual({});
@@ -102,9 +111,9 @@ describe("ConfigManager", () => {
 			const manager = new ConfigManager<{ token?: string }>(testDir);
 			manager.write({ token: "secret" });
 
-			const fs = require("node:fs");
-			const stats = fs.statSync(manager.configPath);
+			const stats = statSync(manager.configPath);
 			// 0600 = 384 in decimal, but check just the permission bits
+			// biome-ignore lint/suspicious/noBitwiseOperators: POSIX file mode bitmask
 			expect(stats.mode & 0o777).toBe(0o600);
 		});
 
@@ -216,9 +225,7 @@ describe("ConfigManager", () => {
 			const manager = new ConfigManager<{ token?: string }>(testDir);
 			const deviceId = await manager.ensureDeviceId();
 
-			expect(deviceId).toMatch(
-				/^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i,
-			);
+			expect(deviceId).toMatch(UUID_RE);
 		});
 
 		it("returns existing device ID from device.json", async () => {
@@ -294,8 +301,7 @@ describe("ConfigManager", () => {
 		it("returns undefined for corrupted device.json", () => {
 			const manager = new ConfigManager<{ token?: string }>(testDir);
 			mkdirSync(testDir, { recursive: true });
-			const fs = require("node:fs");
-			fs.writeFileSync(join(testDir, "device.json"), "invalid json", "utf-8");
+			writeFileSync(join(testDir, "device.json"), "invalid json", "utf-8");
 
 			expect(manager.getDeviceId()).toBeUndefined();
 		});

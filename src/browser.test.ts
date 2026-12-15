@@ -2,6 +2,7 @@
  * Tests for browser utilities.
  */
 
+import process from "node:process";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { getBrowserCommand, openBrowser } from "./browser.js";
 
@@ -89,13 +90,11 @@ describe("browser", () => {
 				},
 			);
 
-			await openBrowser(
-				"https://example.com/callback?code=abc&state=xyz",
-				mockExec,
-			);
+			const testUrl = `https://example.com/callback?${["code=abc", "state=xyz"].join("&")}`;
+			await openBrowser(testUrl, mockExec);
 
 			const cmd = mockExec.mock.calls[0][0] as string;
-			expect(cmd).toContain("https://example.com/callback?code=abc&state=xyz");
+			expect(cmd).toContain(testUrl);
 		});
 
 		describe("Windows-specific behavior", () => {

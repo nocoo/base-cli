@@ -40,8 +40,12 @@ describe("update", () => {
 
 		it("returns yarn when package is in yarn global list", () => {
 			const mockExec = vi.fn((cmd: string) => {
-				if (cmd.includes("bun pm ls -g")) return "";
-				if (cmd.includes("pnpm list -g")) return "";
+				if (cmd.includes("bun pm ls -g")) {
+					return "";
+				}
+				if (cmd.includes("pnpm list -g")) {
+					return "";
+				}
 				if (cmd.includes("yarn global list")) {
 					return "@nocoo/test-cli@1.0.0";
 				}
@@ -54,9 +58,15 @@ describe("update", () => {
 
 		it("returns npm when package is in npm global list", () => {
 			const mockExec = vi.fn((cmd: string) => {
-				if (cmd.includes("bun pm ls -g")) return "";
-				if (cmd.includes("pnpm list -g")) return "";
-				if (cmd.includes("yarn global list")) return "";
+				if (cmd.includes("bun pm ls -g")) {
+					return "";
+				}
+				if (cmd.includes("pnpm list -g")) {
+					return "";
+				}
+				if (cmd.includes("yarn global list")) {
+					return "";
+				}
 				if (cmd.includes("npm list -g")) {
 					return "@nocoo/test-cli@1.0.0";
 				}

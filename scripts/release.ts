@@ -13,17 +13,28 @@
 import { execSync } from "node:child_process";
 import { readFileSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
+import process from "node:process";
 
 const ROOT = import.meta.dir;
 const PKG_PATH = join(ROOT, "..", "package.json");
 const CHANGELOG_PATH = join(ROOT, "..", "CHANGELOG.md");
+const EXPLICIT_VERSION_RE = /^\d+\.\d+\.\d+$/u;
+const COMMIT_HASH_RE = /^[a-f0-9]+ /u;
+const FEAT_PREFIX_RE = /^feat(?:\([^)]+\))?:\s*/u;
+const FIX_PREFIX_RE = /^fix(?:\([^)]+\))?:\s*/u;
+const CHANGELOG_HEADER_RE =
+	/(?<header># Changelog\n\nAll notable changes.*?\n\n)/u;
+const HEADING_RE = /### /gu;
+const DOUBLE_QUOTE_RE = /"/gu;
 
 // ─────────────────────────────────────────────────────────────────────────────
 // Helpers
 // ─────────────────────────────────────────────────────────────────────────────
 
 function run(cmd: string, opts?: { silent?: boolean }): string {
-	if (!opts?.silent) console.log(`$ ${cmd}`);
+	if (!opts?.silent) {
+		console.log(`$ ${cmd}`);
+	}
 	return execSync(cmd, { encoding: "utf-8", cwd: join(ROOT, "..") }).trim();
 }
 
@@ -50,7 +61,9 @@ function bumpVersion(
 			return `${major}.${minor}.${patch + 1}`;
 		default:
 			// Explicit version
-			if (/^\d+\.\d+\.\d+$/.test(type)) return type;
+			if (EXPLICIT_VERSION_RE.test(type)) {
+				return type;
+			}
 			throw new Error(`Invalid version: ${type}`);
 	}
 }
@@ -77,12 +90,12 @@ function generateChangelog(commits: string[]): string {
 	const chores: string[] = [];
 
 	for (const line of commits) {
-		const msg = line.replace(/^[a-f0-9]+ /, "");
+		const msg = line.replace(COMMIT_HASH_RE, "");
 		if (msg.startsWith("feat")) {
-			features.push(msg.replace(/^feat(\([^)]+\))?:\s*/, ""));
+			features.push(msg.replace(FEAT_PREFIX_RE, ""));
 		} else if (msg.startsWith("fix")) {
-			fixes.push(msg.replace(/^fix(\([^)]+\))?:\s*/, ""));
-		} else if (!msg.startsWith("chore") && !msg.startsWith("docs")) {
+			fixes.push(msg.replace(FIX_PREFIX_RE, ""));
+		} else if (!(msg.startsWith("chore") || msg.startsWith("docs"))) {
 			chores.push(msg);
 		}
 	}
@@ -90,11 +103,11 @@ function generateChangelog(commits: string[]): string {
 	const sections: string[] = [];
 	if (features.length > 0) {
 		sections.push(
-			"### Features\n\n" + features.map((f) => `- ${f}`).join("\n"),
+			`### Features\n\n${features.map((f) => `- ${f}`).join("\n")}`,
 		);
 	}
 	if (fixes.length > 0) {
-		sections.push("### Fixes\n\n" + fixes.map((f) => `- ${f}`).join("\n"));
+		sections.push(`### Fixes\n\n${fixes.map((f) => `- ${f}`).join("\n")}`);
 	}
 
 	return sections.join("\n\n") || "### Changes\n\n- Minor updates";
@@ -104,7 +117,7 @@ function generateChangelog(commits: string[]): string {
 // Main
 // ─────────────────────────────────────────────────────────────────────────────
 
-async function main() {
+function main() {
 	const args = process.argv.slice(2);
 	const dryRun = args.includes("--dry-run");
 	const versionArg = args.find((a) => !a.startsWith("--")) ?? "patch";
@@ -114,7 +127,7 @@ async function main() {
 	const currentVersion = pkg.version;
 	const newVersion = bumpVersion(currentVersion, versionArg);
 
-	console.log(`\n📦 @nocoo/base-cli release`);
+	console.log("\n📦 @nocoo/base-cli release");
 	console.log(`   ${currentVersion} → ${newVersion}`);
 	console.log(`   ${dryRun ? "(dry run)" : ""}\n`);
 
@@ -151,16 +164,16 @@ async function main() {
 	const changelogEntry = generateChangelog(commits);
 	const today = getToday();
 
-	if (!dryRun) {
+	if (dryRun) {
+		console.log(`   Would add:\n${changelogEntry}`);
+	} else {
 		const changelog = readFileSync(CHANGELOG_PATH, "utf-8");
 		const newEntry = `## [${newVersion}] - ${today}\n\n${changelogEntry}\n\n`;
 		const updated = changelog.replace(
-			/(# Changelog\n\nAll notable changes.*?\n\n)/,
-			`$1${newEntry}`,
+			CHANGELOG_HEADER_RE,
+			`$<header>${newEntry}`,
 		);
 		writeFileSync(CHANGELOG_PATH, updated);
-	} else {
-		console.log(`   Would add:\n${changelogEntry}`);
 	}
 
 	// 7. Commit
@@ -192,20 +205,25 @@ async function main() {
 	// 11. Create GitHub release
 	console.log("🎉 Creating GitHub release...");
 	if (!dryRun) {
-		const releaseNotes = changelogEntry.replace(/### /g, "## ");
+		const releaseNotes = changelogEntry.replace(HEADING_RE, "## ");
 		run(
-			`gh release create v${newVersion} --title "v${newVersion}" --notes "${releaseNotes.replace(/"/g, '\\"')}"`,
+			`gh release create v${newVersion} --title "v${newVersion}" --notes "${releaseNotes.replace(DOUBLE_QUOTE_RE, '\\"')}"`,
 		);
 	}
 
 	console.log(`\n✅ Released @nocoo/base-cli@${newVersion}`);
-	console.log(`   npm: https://www.npmjs.com/package/@nocoo/base-cli`);
+	console.log("   npm: https://www.npmjs.com/package/@nocoo/base-cli");
 	console.log(
 		`   GitHub: https://github.com/nocoo/base-cli/releases/tag/v${newVersion}`,
 	);
 }
 
-main().catch((err) => {
-	console.error("❌ Release failed:", err.message);
+try {
+	main();
+} catch (err) {
+	console.error(
+		"❌ Release failed:",
+		err instanceof Error ? err.message : String(err),
+	);
 	process.exit(1);
-});
+}

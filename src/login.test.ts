@@ -6,6 +6,32 @@ import http from "node:http";
 import { describe, expect, it, vi } from "vitest";
 import { defaultGenerateNonce, escapeHtml, performLogin } from "./login.js";
 
+const HEX_32_RE = /^[a-f0-9]{32}$/u;
+const CALLBACK_PARAM_RE = /callback=(?<value>[^&]+)/u;
+
+function fetchCallbackBody(port: string, path: string): Promise<string> {
+	return new Promise((resolve) => {
+		const req = http.request(
+			{
+				hostname: "localhost",
+				port: Number(port),
+				path,
+				method: "GET",
+			},
+			(res) => {
+				let data = "";
+				res.on("data", (chunk) => {
+					data += chunk;
+				});
+				res.on("end", () => {
+					resolve(data);
+				});
+			},
+		);
+		req.end();
+	});
+}
+
 describe("login", () => {
 	describe("escapeHtml", () => {
 		it("escapes ampersand", () => {
@@ -29,7 +55,10 @@ describe("login", () => {
 		});
 
 		it("escapes multiple special characters", () => {
-			expect(escapeHtml("<script>\"alert('xss')\"</script>")).toBe(
+			const input = ["<script>", '"alert(', "'xss'", ')"', "</script>"].join(
+				"",
+			);
+			expect(escapeHtml(input)).toBe(
 				"&lt;script&gt;&quot;alert(&#39;xss&#39;)&quot;&lt;/script&gt;",
 			);
 		});
@@ -42,7 +71,7 @@ describe("login", () => {
 	describe("defaultGenerateNonce", () => {
 		it("generates a 32-character hex string", () => {
 			const nonce = defaultGenerateNonce();
-			expect(nonce).toMatch(/^[a-f0-9]{32}$/);
+			expect(nonce).toMatch(HEX_32_RE);
 		});
 
 		it("generates unique values on each call", () => {
@@ -53,16 +82,10 @@ describe("login", () => {
 	});
 
 	describe("performLogin", () => {
-		// Helper to extract state from URL
-		function _extractState(url: string): string {
-			const match = url.match(/state=([^&]+)/);
-			return match ? decodeURIComponent(match[1]) : "";
-		}
-
 		// Helper to extract callback URL from browser URL
 		function extractCallbackUrl(url: string): string {
-			const match = url.match(/callback=([^&]+)/);
-			return match ? decodeURIComponent(match[1]) : "";
+			const match = url.match(CALLBACK_PARAM_RE);
+			return match?.groups?.value ? decodeURIComponent(match.groups.value) : "";
 		}
 
 		it("starts a local server and opens browser with state", async () => {
@@ -89,8 +112,7 @@ describe("login", () => {
 
 			// Extract callback URL and port
 			const callbackUrl = extractCallbackUrl(url);
-			const callbackParsed = new URL(callbackUrl);
-			const port = callbackParsed.port;
+			const { port } = new URL(callbackUrl);
 
 			// Make callback request with correct state
 			await new Promise<void>((resolve, reject) => {
@@ -141,8 +163,7 @@ describe("login", () => {
 
 			const url = openBrowser.mock.calls[0][0] as string;
 			const callbackUrl = extractCallbackUrl(url);
-			const callbackParsed = new URL(callbackUrl);
-			const port = callbackParsed.port;
+			const { port } = new URL(callbackUrl);
 
 			// Make callback without api_key but with state
 			await new Promise<void>((resolve) => {
@@ -221,8 +242,7 @@ describe("login", () => {
 
 			const url = openBrowser.mock.calls[0][0] as string;
 			const callbackUrl = extractCallbackUrl(url);
-			const callbackParsed = new URL(callbackUrl);
-			const port = callbackParsed.port;
+			const { port } = new URL(callbackUrl);
 
 			// Request non-callback path
 			await new Promise<void>((resolve) => {
@@ -277,8 +297,7 @@ describe("login", () => {
 
 			const url = openBrowser.mock.calls[0][0] as string;
 			const callbackUrl = extractCallbackUrl(url);
-			const callbackParsed = new URL(callbackUrl);
-			const port = callbackParsed.port;
+			const { port } = new URL(callbackUrl);
 
 			// Make callback with custom token param
 			await new Promise<void>((resolve, reject) => {
@@ -325,8 +344,7 @@ describe("login", () => {
 
 			// Complete the login
 			const callbackUrl = extractCallbackUrl(url);
-			const callbackParsed = new URL(callbackUrl);
-			const port = callbackParsed.port;
+			const { port } = new URL(callbackUrl);
 
 			await new Promise<void>((resolve) => {
 				const req = http.request(
@@ -362,8 +380,7 @@ describe("login", () => {
 
 			const url = openBrowser.mock.calls[0][0] as string;
 			const callbackUrl = extractCallbackUrl(url);
-			const callbackParsed = new URL(callbackUrl);
-			const port = callbackParsed.port;
+			const { port } = new URL(callbackUrl);
 
 			// Make callback without the custom token param (but with state)
 			await new Promise<void>((resolve) => {
@@ -416,8 +433,7 @@ describe("login", () => {
 
 				// Complete the login with matching state
 				const callbackUrl = extractCallbackUrl(url);
-				const callbackParsed = new URL(callbackUrl);
-				const port = callbackParsed.port;
+				const { port } = new URL(callbackUrl);
 
 				await new Promise<void>((resolve) => {
 					const req = http.request(
@@ -452,8 +468,7 @@ describe("login", () => {
 
 				const url = openBrowser.mock.calls[0][0] as string;
 				const callbackUrl = extractCallbackUrl(url);
-				const callbackParsed = new URL(callbackUrl);
-				const port = callbackParsed.port;
+				const { port } = new URL(callbackUrl);
 
 				// Make callback with wrong state
 				await new Promise<void>((resolve) => {
@@ -495,8 +510,7 @@ describe("login", () => {
 
 				const url = openBrowser.mock.calls[0][0] as string;
 				const callbackUrl = extractCallbackUrl(url);
-				const callbackParsed = new URL(callbackUrl);
-				const port = callbackParsed.port;
+				const { port } = new URL(callbackUrl);
 
 				// Make callback without state
 				await new Promise<void>((resolve) => {
@@ -542,8 +556,8 @@ describe("login", () => {
 			expect(url).toContain("hostname=alice-laptop");
 			expect(url).toContain("source=cli");
 
-			const callbackUrl = url.match(/callback=([^&]+)/)?.[1] ?? "";
-			const port = new URL(decodeURIComponent(callbackUrl)).port;
+			const callbackUrl = extractCallbackUrl(url);
+			const { port } = new URL(callbackUrl);
 
 			await new Promise<void>((resolve) => {
 				const req = http.request(
@@ -579,30 +593,13 @@ describe("login", () => {
 
 				const url = openBrowser.mock.calls[0][0] as string;
 				const callbackUrl = extractCallbackUrl(url);
-				const callbackParsed = new URL(callbackUrl);
-				const port = callbackParsed.port;
+				const { port } = new URL(callbackUrl);
 
-				await new Promise<void>((resolve) => {
-					const req = http.request(
-						{
-							hostname: "localhost",
-							port: Number(port),
-							path: `/callback?api_key=token&state=${testState}`,
-							method: "GET",
-						},
-						(res) => {
-							let data = "";
-							res.on("data", (chunk) => {
-								data += chunk;
-							});
-							res.on("end", () => {
-								expect(data).toContain("#c9a227"); // default gold
-								resolve();
-							});
-						},
-					);
-					req.end();
-				});
+				const data = await fetchCallbackBody(
+					port,
+					`/callback?api_key=token&state=${testState}`,
+				);
+				expect(data).toContain("#c9a227"); // default gold
 
 				await loginPromise;
 			});
@@ -625,31 +622,14 @@ describe("login", () => {
 
 				const url = openBrowser.mock.calls[0][0] as string;
 				const callbackUrl = extractCallbackUrl(url);
-				const callbackParsed = new URL(callbackUrl);
-				const port = callbackParsed.port;
+				const { port } = new URL(callbackUrl);
 
-				await new Promise<void>((resolve) => {
-					const req = http.request(
-						{
-							hostname: "localhost",
-							port: Number(port),
-							path: `/callback?api_key=token&state=${testState}`,
-							method: "GET",
-						},
-						(res) => {
-							let data = "";
-							res.on("data", (chunk) => {
-								data += chunk;
-							});
-							res.on("end", () => {
-								expect(data).toContain("#22c55e");
-								expect(data).not.toContain("#c9a227");
-								resolve();
-							});
-						},
-					);
-					req.end();
-				});
+				const data = await fetchCallbackBody(
+					port,
+					`/callback?api_key=token&state=${testState}`,
+				);
+				expect(data).toContain("#22c55e");
+				expect(data).not.toContain("#c9a227");
 
 				await loginPromise;
 			});

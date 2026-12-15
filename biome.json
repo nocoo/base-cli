@@ -1,5 +1,10 @@
 {
 	"$schema": "https://biomejs.dev/schemas/2.6.10/schema.json",
+	"vcs": {
+		"enabled": true,
+		"clientKind": "git",
+		"useIgnoreFile": true
+	},
 	"assist": { "actions": { "source": { "organizeImports": "on" } } },
 	"linter": {
 		"enabled": true,
@@ -10,39 +15,61 @@
 			},
 			"correctness": {
 				"noNodejsModules": "off",
-				"noProcessGlobal": "off",
-				"useImportExtensions": "off",
+				"useImportExtensions": {
+					"level": "error",
+					"options": {
+						"forceJsExtensions": true
+					}
+				},
 				"useQwikValidLexicalScope": "off"
 			},
 			"security": {
-				"noSecrets": "off"
-			},
-			"suspicious": {
-				"noBitwiseOperators": "off",
-				"noUnnecessaryConditions": "off"
+				"noSecrets": "error"
 			},
 			"style": {
 				"noMagicNumbers": "off",
-				"useBlockStatements": "off",
-				"useDestructuring": "off",
-				"useNumericSeparators": "off",
 				"noTernary": "off",
-				"noCommonJs": "off",
 				"noIncrementDecrement": "off",
 				"useExportsLast": "off",
 				"noExcessiveLinesPerFile": "off"
 			},
 			"complexity": {
 				"noExcessiveLinesPerFunction": "off",
-				"noExcessiveCognitiveComplexity": "off",
-				"noUselessUndefined": "off"
+				"noExcessiveCognitiveComplexity": "off"
 			},
 			"performance": {
-				"useTopLevelRegex": "off",
 				"noBarrelFile": "off"
 			}
 		}
 	},
+	"overrides": [
+		{
+			"includes": ["vitest.config.ts"],
+			"linter": {
+				"rules": {
+					"style": {
+						"noDefaultExport": "off"
+					}
+				}
+			}
+		},
+		{
+			"includes": ["scripts/**"],
+			"linter": {
+				"rules": {
+					"suspicious": {
+						"noConsole": "off"
+					}
+				}
+			}
+		},
+		{
+			"includes": ["**/*.md"],
+			"formatter": {
+				"enabled": false
+			}
+		}
+	],
 	"formatter": {
 		"enabled": true,
 		"indentStyle": "tab"

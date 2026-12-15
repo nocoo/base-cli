@@ -7,6 +7,8 @@
  * - Generating update commands
  */
 
+import { execSync as nodeExecSync } from "node:child_process";
+
 export type PackageManager = "npm" | "bun" | "pnpm" | "yarn";
 
 type ExecSyncFn = (cmd: string, options?: { encoding: string }) => string;
@@ -23,18 +25,17 @@ export function detectPackageManager(
 	packageName: string,
 	execSync?: ExecSyncFn,
 ): PackageManager | null {
-	/* v8 ignore next 4 -- @preserve default exec uses real child_process */
+	/* v8 ignore next 3 -- @preserve default exec uses real child_process */
 	const exec =
 		execSync ??
-		((cmd: string) => {
-			const { execSync: nodeExec } = require("node:child_process");
-			return nodeExec(cmd, { encoding: "utf-8" }) as string;
-		});
+		((cmd: string) => nodeExecSync(cmd, { encoding: "utf-8" }) as string);
 
 	// Check bun first (most likely for @nocoo packages)
 	try {
 		const bunGlobal = exec("bun pm ls -g 2>/dev/null", { encoding: "utf-8" });
-		if (bunGlobal.includes(packageName)) return "bun";
+		if (bunGlobal.includes(packageName)) {
+			return "bun";
+		}
 	} catch {
 		// Not bun
 	}
@@ -44,7 +45,9 @@ export function detectPackageManager(
 		const pnpmGlobal = exec("pnpm list -g --depth=0 2>/dev/null", {
 			encoding: "utf-8",
 		});
-		if (pnpmGlobal.includes(packageName)) return "pnpm";
+		if (pnpmGlobal.includes(packageName)) {
+			return "pnpm";
+		}
 	} catch {
 		// Not pnpm
 	}
@@ -54,7 +57,9 @@ export function detectPackageManager(
 		const yarnGlobal = exec("yarn global list 2>/dev/null", {
 			encoding: "utf-8",
 		});
-		if (yarnGlobal.includes(packageName)) return "yarn";
+		if (yarnGlobal.includes(packageName)) {
+			return "yarn";
+		}
 	} catch {
 		// Not yarn
 	}
@@ -64,7 +69,9 @@ export function detectPackageManager(
 		const npmGlobal = exec("npm list -g --depth=0 2>/dev/null", {
 			encoding: "utf-8",
 		});
-		if (npmGlobal.includes(packageName)) return "npm";
+		if (npmGlobal.includes(packageName)) {
+			return "npm";
+		}
 	} catch {
 		// Not npm
 	}
@@ -90,7 +97,9 @@ export async function getLatestVersion(
 		const response = await doFetch(
 			`https://registry.npmjs.org/${packageName}/latest`,
 		);
-		if (!response.ok) return null;
+		if (!response.ok) {
+			return null;
+		}
 		const data = (await response.json()) as { version: string };
 		return data.version;
 	} catch {

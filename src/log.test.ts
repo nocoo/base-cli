@@ -1,6 +1,8 @@
 import { describe, expect, it } from "vitest";
 import { createLogger, formatDate, formatDuration, formatSize } from "./log.js";
 
+const DATE_FORMAT_RE = /^\d{4}-\d{2}-\d{2} \d{2}:\d{2}$/u;
+
 describe("log", () => {
 	describe("createLogger", () => {
 		it("creates a logger with default options", () => {
@@ -35,14 +37,14 @@ describe("log", () => {
 		it("formats seconds", () => {
 			expect(formatDuration(1000)).toBe("1.0s");
 			expect(formatDuration(1500)).toBe("1.5s");
-			expect(formatDuration(59999)).toBe("60.0s");
+			expect(formatDuration(59_999)).toBe("60.0s");
 		});
 
 		it("formats minutes and seconds", () => {
-			expect(formatDuration(60000)).toBe("1m 0s");
-			expect(formatDuration(90000)).toBe("1m 30s");
-			expect(formatDuration(125000)).toBe("2m 5s");
-			expect(formatDuration(3600000)).toBe("60m 0s");
+			expect(formatDuration(60_000)).toBe("1m 0s");
+			expect(formatDuration(90_000)).toBe("1m 30s");
+			expect(formatDuration(125_000)).toBe("2m 5s");
+			expect(formatDuration(3_600_000)).toBe("60m 0s");
 		});
 	});
 
@@ -56,18 +58,18 @@ describe("log", () => {
 		it("formats kilobytes", () => {
 			expect(formatSize(1024)).toBe("1.0 KB");
 			expect(formatSize(1536)).toBe("1.5 KB");
-			expect(formatSize(1048575)).toBe("1024.0 KB");
+			expect(formatSize(1_048_575)).toBe("1024.0 KB");
 		});
 
 		it("formats megabytes", () => {
-			expect(formatSize(1048576)).toBe("1.00 MB");
-			expect(formatSize(1572864)).toBe("1.50 MB");
-			expect(formatSize(10485760)).toBe("10.00 MB");
+			expect(formatSize(1_048_576)).toBe("1.00 MB");
+			expect(formatSize(1_572_864)).toBe("1.50 MB");
+			expect(formatSize(10_485_760)).toBe("10.00 MB");
 		});
 
 		it("formats gigabytes", () => {
-			expect(formatSize(1073741824)).toBe("1.00 GB");
-			expect(formatSize(1610612736)).toBe("1.50 GB");
+			expect(formatSize(1_073_741_824)).toBe("1.00 GB");
+			expect(formatSize(1_610_612_736)).toBe("1.50 GB");
 		});
 	});
 
@@ -75,7 +77,7 @@ describe("log", () => {
 		it("formats ISO date string", () => {
 			const result = formatDate("2026-04-06T12:30:45.000Z");
 			// Result depends on timezone, just check format
-			expect(result).toMatch(/^\d{4}-\d{2}-\d{2} \d{2}:\d{2}$/);
+			expect(result).toMatch(DATE_FORMAT_RE);
 		});
 
 		it("formats Date object", () => {

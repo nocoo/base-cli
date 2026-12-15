@@ -2,6 +2,8 @@
  * Cross-platform browser opening utilities.
  */
 
+import process from "node:process";
+
 type ExecCallback = (
 	error: Error | null,
 	stdout: string,
@@ -40,8 +42,11 @@ export async function openBrowser(url: string, execFn?: ExecFn): Promise<void> {
 		const fullCmd =
 			process.platform === "win32" ? `${cmd} "" "${url}"` : `${cmd} "${url}"`;
 		exec(fullCmd, (error) => {
-			if (error) reject(error);
-			else resolve();
+			if (error) {
+				reject(error);
+			} else {
+				resolve();
+			}
 		});
 	});
 }

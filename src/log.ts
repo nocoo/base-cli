@@ -36,8 +36,12 @@ export function createLogger(options: LoggerOptions = {}): ConsolaInstance {
  * @returns Formatted string (e.g., "1.5s", "2m 30s")
  */
 export function formatDuration(ms: number): string {
-	if (ms < 1000) return `${ms}ms`;
-	if (ms < 60_000) return `${(ms / 1000).toFixed(1)}s`;
+	if (ms < 1000) {
+		return `${ms}ms`;
+	}
+	if (ms < 60_000) {
+		return `${(ms / 1000).toFixed(1)}s`;
+	}
 	const min = Math.floor(ms / 60_000);
 	const sec = Math.floor((ms % 60_000) / 1000);
 	return `${min}m ${sec}s`;
@@ -50,11 +54,17 @@ export function formatDuration(ms: number): string {
  * @returns Formatted string (e.g., "1.5 KB", "10.00 MB")
  */
 export function formatSize(bytes: number): string {
-	if (bytes < 1024) return `${bytes} B`;
+	if (bytes < 1024) {
+		return `${bytes} B`;
+	}
 	const kb = bytes / 1024;
-	if (kb < 1024) return `${kb.toFixed(1)} KB`;
+	if (kb < 1024) {
+		return `${kb.toFixed(1)} KB`;
+	}
 	const mb = kb / 1024;
-	if (mb < 1024) return `${mb.toFixed(2)} MB`;
+	if (mb < 1024) {
+		return `${mb.toFixed(2)} MB`;
+	}
 	const gb = mb / 1024;
 	return `${gb.toFixed(2)} GB`;
 }
