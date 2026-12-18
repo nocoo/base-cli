@@ -1,5 +1,7 @@
-# System1 quality slots, native mode (system1-quality v1.3.0, base-ci v2026.24).
+# System1 quality slots, native mode (system1-quality v1.3.0, base-ci v2026.27).
 # L2 Runtime (`na`), L3 Integration (`na`), L4 E2E (`na`), and P1 Package (`todo`) stay skipped.
+# S1/S2/L1 use setup-bun directly for Bun 1.5.0 native tooling; switch them to
+# base-ci `bun-check`/`bun-lint-fmt`/`bun-test` once v2026.28 is tagged.
 name: Quality slots
 
 on:
@@ -10,7 +12,7 @@ permissions:
   actions: read
 
 env:
-  BUN_VERSION: "1.3.14"
+  BUN_VERSION: "1.5.0"
   NODE_VERSION: "26.15.1"
   NO_COLOR: "1"
 
@@ -25,14 +27,13 @@ jobs:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           persist-credentials: false
-      - uses: nocoo/base-ci/.github/actions/setup-js@a8a318475855b73cf5bdb642ddacb6d5dad5670c # v2026.27
+      - uses: oven-sh/setup-bun@0c5077e51419868618aeaa5fe8019c62421857d6 # v2.2.0
         with:
-          package-manager: bun
-          runtime-version: ${{ env.BUN_VERSION }}
-          node-version: ${{ env.NODE_VERSION }}
-          install-policy: blocked
-      - name: TypeScript check
-        run: bun run typecheck
+          bun-version: ${{ env.BUN_VERSION }}
+      - name: Install dependencies
+        run: bun install --frozen-lockfile --ignore-scripts
+      - name: Type check with Bun
+        run: bun check --no-script
       - name: Record tested SHA
         id: record-sha
         if: always()
@@ -48,14 +49,11 @@ jobs:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           persist-credentials: false
-      - uses: nocoo/base-ci/.github/actions/setup-js@a8a318475855b73cf5bdb642ddacb6d5dad5670c # v2026.27
+      - uses: oven-sh/setup-bun@0c5077e51419868618aeaa5fe8019c62421857d6 # v2.2.0
         with:
-          package-manager: bun
-          runtime-version: ${{ env.BUN_VERSION }}
-          node-version: ${{ env.NODE_VERSION }}
-          install-policy: blocked
-      - name: Lint with Biome
-        run: bun run lint
+          bun-version: ${{ env.BUN_VERSION }}
+      - name: Format and lint with Bun
+        run: bun fmt --check --no-script && bun lint --no-script --max-warnings=0
       - name: Record tested SHA
         id: record-sha
         if: always()
@@ -145,14 +143,45 @@ jobs:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           persist-credentials: false
-      - uses: nocoo/base-ci/.github/actions/setup-js@a8a318475855b73cf5bdb642ddacb6d5dad5670c # v2026.27
+      - uses: oven-sh/setup-bun@0c5077e51419868618aeaa5fe8019c62421857d6 # v2.2.0
         with:
-          package-manager: bun
-          runtime-version: ${{ env.BUN_VERSION }}
-          node-version: ${{ env.NODE_VERSION }}
-          install-policy: blocked
+          bun-version: ${{ env.BUN_VERSION }}
+      - name: Install dependencies
+        run: bun install --frozen-lockfile --ignore-scripts
       - name: Run unit tests with coverage
-        run: bun run test:coverage
+        run: bun test --coverage --coverage-reporter=text --coverage-reporter=lcov --coverage-dir=coverage
+      - name: Check aggregate LCOV coverage (>=90% lines/functions)
+        run: |
+          bun -e '
+            import { readFileSync } from "node:fs";
+            import { resolve, relative, sep } from "node:path";
+            const norm = (p: string) => p.split(sep).join("/").replace(/^\.\//, "");
+            const text = readFileSync("coverage/lcov.info", "utf8");
+            let lf = 0, lh = 0, fnf = 0, fnh = 0;
+            const covered = new Set<string>();
+            for (const raw of text.split(/\r?\n/)) {
+              const line = raw.trim();
+              if (line.startsWith("SF:")) covered.add(norm(relative(process.cwd(), resolve(line.slice(3)))));
+              else if (line.startsWith("LF:")) lf += Number(line.slice(3)) || 0;
+              else if (line.startsWith("LH:")) lh += Number(line.slice(3)) || 0;
+              else if (line.startsWith("FNF:")) fnf += Number(line.slice(4)) || 0;
+              else if (line.startsWith("FNH:")) fnh += Number(line.slice(4)) || 0;
+            }
+            const linesPct = lf ? (lh / lf) * 100 : 0;
+            const funcsPct = fnf ? (fnh / fnf) * 100 : 0;
+            const excluded = new Set(["src/index.ts", "src/update-command.ts"]);
+            const missing: string[] = [];
+            for (const f of new Bun.Glob("src/**/*.ts").scanSync({ onlyFiles: true })) {
+              const n = norm(f);
+              if (n.endsWith(".test.ts") || n.endsWith(".d.ts") || excluded.has(n)) continue;
+              if (!covered.has(n)) missing.push(n);
+            }
+            console.log(`LCOV aggregate: lines ${linesPct.toFixed(2)}% (${lh}/${lf}), functions ${funcsPct.toFixed(2)}% (${fnh}/${fnf}), missing ${missing.length}`);
+            if (linesPct < 90 || funcsPct < 90 || missing.length > 0) {
+              if (missing.length > 0) console.error("Missing files:", missing.join(", "));
+              process.exit(1);
+            }
+          '
       - name: Record tested SHA
         id: record-sha
         if: always()
@@ -170,7 +199,7 @@ jobs:
     if: ${{ vars.ENABLE_L3_INTEGRATION == 'true' }}
     runs-on: ubuntu-latest
     steps:
-      - run: echo "N/A — no standalone HTTP API service; OAuth loopback HTTP is covered in L1 Vitest"
+      - run: echo "N/A — no standalone HTTP API service; OAuth loopback HTTP is covered in L1 bun test"
 
   l4-e2e:
     name: "L4: E2E"

@@ -1,6 +1,8 @@
+#!/bin/sh
 # === Quality Gate: pre-commit ===
-# Checks the Git index snapshot (S1, S2, G1, L1), not the working tree.
+# Checks staged formatting/lint, optional gitleaks scan, and an index snapshot for S1/L1.
 set -e
+
 command -v git >/dev/null 2>&1 || {
 	echo "pre-commit: git is required" >&2
 	exit 1
@@ -9,10 +11,14 @@ command -v bun >/dev/null 2>&1 || {
 	echo "pre-commit: bun is required" >&2
 	exit 1
 }
-command -v gitleaks >/dev/null 2>&1 || {
-	echo "pre-commit: gitleaks is required" >&2
-	exit 1
-}
+
+if command -v gitleaks >/dev/null 2>&1; then
+	gitleaks protect --staged --no-banner
+fi
+
+# Format and lint staged files directly with Bun native tooling.
+bun fmt --staged --no-script
+bun lint --staged --no-script --max-warnings=0
 
 snapshot=
 cleanup() {
@@ -30,8 +36,6 @@ trap "exit 143" TERM
 trap "exit 129" HUP
 
 snapshot=$(mktemp -d "${TMPDIR:-/tmp}/base-cli-index-XXXXXX")
-# gitleaks reads the commit index. Strip Git's hook environment only after it.
-gitleaks protect --staged --no-banner
 git checkout-index --all --prefix="$snapshot/"
 repo=$(git rev-parse --show-toplevel)
 
@@ -53,20 +57,15 @@ for entry in "$repo/node_modules"/*; do
 	[ -e "$entry" ] || continue
 	ln -s "$entry" "$snapshot/node_modules/${entry##*/}"
 done
-ln -s "$repo/node_modules/.bin" "$snapshot/node_modules/.bin"
-mkdir -p "$snapshot/node_modules/.vite" "$snapshot/node_modules/.vitest" "$snapshot/.cache"
+if [ -d "$repo/node_modules/.bin" ]; then
+	ln -s "$repo/node_modules/.bin" "$snapshot/node_modules/.bin"
+fi
+mkdir -p "$snapshot/.cache"
 unset GIT_DIR GIT_WORK_TREE GIT_INDEX_FILE GIT_PREFIX
 unset GIT_OBJECT_DIRECTORY GIT_ALTERNATE_OBJECT_DIRECTORIES
 export XDG_CACHE_HOME="$snapshot/.cache"
 export XDG_STATE_HOME="$snapshot/.cache"
-PATH="$snapshot/node_modules/.bin:$PATH"
 cd "$snapshot"
 
-if ! grep -Fq -- '--coverage' package.json; then
-	echo "pre-commit: test:coverage must run vitest with --coverage" >&2
-	exit 1
-fi
-
-bun run typecheck
-bun run lint
-bun run test:coverage
+bun check --no-script
+bun test --coverage --coverage-reporter=text --coverage-reporter=lcov --coverage-dir=coverage

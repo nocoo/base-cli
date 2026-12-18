@@ -8,8 +8,10 @@
  */
 
 import { execSync } from "node:child_process";
+
 import { defineCommand } from "citty";
 import { consola } from "consola";
+
 import {
 	detectPackageManager,
 	getLatestVersion,

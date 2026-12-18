@@ -1,4 +1,5 @@
-import { describe, expect, it } from "vitest";
+import { describe, expect, it } from "bun:test";
+
 import { createLogger, formatDate, formatDuration, formatSize } from "./log.js";
 
 const DATE_FORMAT_RE = /^\d{4}-\d{2}-\d{2} \d{2}:\d{2}$/u;

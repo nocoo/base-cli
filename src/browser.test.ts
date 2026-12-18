@@ -2,8 +2,9 @@
  * Tests for browser utilities.
  */
 
+import { afterEach, beforeEach, describe, expect, it, mock } from "bun:test";
 import process from "node:process";
-import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
+
 import { getBrowserCommand, openBrowser } from "./browser.js";
 
 describe("browser", () => {
@@ -37,7 +38,7 @@ describe("browser", () => {
 
 	describe("openBrowser", () => {
 		it("executes the browser command with the URL", async () => {
-			const mockExec = vi.fn(
+			const mockExec = mock(
 				(
 					_cmd: string,
 					callback: (
@@ -58,7 +59,7 @@ describe("browser", () => {
 		});
 
 		it("rejects when exec fails", async () => {
-			const mockExec = vi.fn(
+			const mockExec = mock(
 				(
 					_cmd: string,
 					callback: (
@@ -77,7 +78,7 @@ describe("browser", () => {
 		});
 
 		it("properly escapes URLs with special characters", async () => {
-			const mockExec = vi.fn(
+			const mockExec = mock(
 				(
 					_cmd: string,
 					callback: (
@@ -109,7 +110,7 @@ describe("browser", () => {
 			});
 
 			it("uses empty title before URL to avoid start command quirk", async () => {
-				const mockExec = vi.fn(
+				const mockExec = mock(
 					(
 						_cmd: string,
 						callback: (
@@ -143,7 +144,7 @@ describe("browser", () => {
 			});
 
 			it("does not add empty title on macOS", async () => {
-				const mockExec = vi.fn(
+				const mockExec = mock(
 					(
 						_cmd: string,
 						callback: (

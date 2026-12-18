@@ -1,0 +1,14 @@
+[fmt]
+useTabs = true
+sortImports = true
+ignorePatterns = ["**/*.md", "**/*.toml", "**/*.yml", "**/*.yaml"]
+
+[lint.rules]
+"bun:test/no-focused-tests" = "error"
+"bun:test/no-disabled-tests" = "error"
+"no-console" = "error"
+
+[[lint.overrides]]
+files = ["scripts/**"]
+[lint.overrides.rules]
+"no-console" = "off"

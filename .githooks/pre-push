@@ -1,0 +1,15 @@
+#!/bin/sh
+# Pre-push: G1 + G2 security scanning
+set -e
+
+if command -v gitleaks >/dev/null 2>&1; then
+	gitleaks detect --source . --no-git
+else
+	echo "pre-push: gitleaks not installed, skipping secret scan" >&2
+fi
+
+if command -v osv-scanner >/dev/null 2>&1; then
+	osv-scanner scan --lockfile=bun.lock --config=osv-scanner.toml
+else
+	echo "pre-push: osv-scanner not installed, skipping dependency scan" >&2
+fi

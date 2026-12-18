@@ -2,8 +2,9 @@
  * Tests for login flow utilities.
  */
 
+import { describe, expect, it, mock } from "bun:test";
 import http from "node:http";
-import { describe, expect, it, vi } from "vitest";
+
 import { defaultGenerateNonce, escapeHtml, performLogin } from "./login.js";
 
 const HEX_32_RE = /^[a-f0-9]{32}$/u;
@@ -89,8 +90,8 @@ describe("login", () => {
 		}
 
 		it("starts a local server and opens browser with state", async () => {
-			const openBrowser = vi.fn().mockResolvedValue(undefined);
-			const onSaveToken = vi.fn();
+			const openBrowser = mock().mockResolvedValue(undefined);
+			const onSaveToken = mock();
 			const testState = "test-state-123";
 
 			const loginPromise = performLogin({
@@ -147,8 +148,8 @@ describe("login", () => {
 		});
 
 		it("returns error when callback has no api_key", async () => {
-			const openBrowser = vi.fn().mockResolvedValue(undefined);
-			const onSaveToken = vi.fn();
+			const openBrowser = mock().mockResolvedValue(undefined);
+			const onSaveToken = mock();
 			const testState = "test-state-456";
 
 			const loginPromise = performLogin({
@@ -189,8 +190,8 @@ describe("login", () => {
 		});
 
 		it("times out when no callback received", async () => {
-			const openBrowser = vi.fn().mockResolvedValue(undefined);
-			const onSaveToken = vi.fn();
+			const openBrowser = mock().mockResolvedValue(undefined);
+			const onSaveToken = mock();
 
 			const result = await performLogin({
 				openBrowser,
@@ -204,9 +205,9 @@ describe("login", () => {
 		});
 
 		it("logs URL when browser fails to open", async () => {
-			const openBrowser = vi.fn().mockRejectedValue(new Error("No browser"));
-			const onSaveToken = vi.fn();
-			const log = vi.fn();
+			const openBrowser = mock().mockRejectedValue(new Error("No browser"));
+			const onSaveToken = mock();
+			const log = mock();
 
 			const loginPromise = performLogin({
 				openBrowser,
@@ -226,8 +227,8 @@ describe("login", () => {
 		});
 
 		it("returns 404 for non-callback paths", async () => {
-			const openBrowser = vi.fn().mockResolvedValue(undefined);
-			const onSaveToken = vi.fn();
+			const openBrowser = mock().mockResolvedValue(undefined);
+			const onSaveToken = mock();
 			const testState = "test-state-789";
 
 			const loginPromise = performLogin({
@@ -280,8 +281,8 @@ describe("login", () => {
 		});
 
 		it("uses custom tokenParam when specified", async () => {
-			const openBrowser = vi.fn().mockResolvedValue(undefined);
-			const onSaveToken = vi.fn();
+			const openBrowser = mock().mockResolvedValue(undefined);
+			const onSaveToken = mock();
 			const testState = "test-state-custom";
 
 			const loginPromise = performLogin({
@@ -323,8 +324,8 @@ describe("login", () => {
 		});
 
 		it("uses custom loginPath when specified", async () => {
-			const openBrowser = vi.fn().mockResolvedValue(undefined);
-			const onSaveToken = vi.fn();
+			const openBrowser = mock().mockResolvedValue(undefined);
+			const onSaveToken = mock();
 			const testState = "test-state-path";
 
 			const loginPromise = performLogin({
@@ -363,8 +364,8 @@ describe("login", () => {
 		});
 
 		it("returns error HTML when token missing with custom param name", async () => {
-			const openBrowser = vi.fn().mockResolvedValue(undefined);
-			const onSaveToken = vi.fn();
+			const openBrowser = mock().mockResolvedValue(undefined);
+			const onSaveToken = mock();
 			const testState = "test-state-param";
 
 			const loginPromise = performLogin({
@@ -415,8 +416,8 @@ describe("login", () => {
 
 		describe("CSRF state nonce", () => {
 			it("always includes state in URL", async () => {
-				const openBrowser = vi.fn().mockResolvedValue(undefined);
-				const onSaveToken = vi.fn();
+				const openBrowser = mock().mockResolvedValue(undefined);
+				const onSaveToken = mock();
 
 				const loginPromise = performLogin({
 					openBrowser,
@@ -453,8 +454,8 @@ describe("login", () => {
 			});
 
 			it("rejects callback with wrong state", async () => {
-				const openBrowser = vi.fn().mockResolvedValue(undefined);
-				const onSaveToken = vi.fn();
+				const openBrowser = mock().mockResolvedValue(undefined);
+				const onSaveToken = mock();
 
 				const loginPromise = performLogin({
 					openBrowser,
@@ -495,8 +496,8 @@ describe("login", () => {
 			});
 
 			it("rejects callback with missing state", async () => {
-				const openBrowser = vi.fn().mockResolvedValue(undefined);
-				const onSaveToken = vi.fn();
+				const openBrowser = mock().mockResolvedValue(undefined);
+				const onSaveToken = mock();
 
 				const loginPromise = performLogin({
 					openBrowser,
@@ -537,8 +538,8 @@ describe("login", () => {
 		});
 
 		it("appends extraParams to the login URL", async () => {
-			const openBrowser = vi.fn().mockResolvedValue(undefined);
-			const onSaveToken = vi.fn();
+			const openBrowser = mock().mockResolvedValue(undefined);
+			const onSaveToken = mock();
 			const testState = "test-state-extras";
 
 			const loginPromise = performLogin({
@@ -577,8 +578,8 @@ describe("login", () => {
 
 		describe("accent color", () => {
 			it("uses default gold accent color", async () => {
-				const openBrowser = vi.fn().mockResolvedValue(undefined);
-				const onSaveToken = vi.fn();
+				const openBrowser = mock().mockResolvedValue(undefined);
+				const onSaveToken = mock();
 				const testState = "test-state-color";
 
 				const loginPromise = performLogin({
@@ -605,8 +606,8 @@ describe("login", () => {
 			});
 
 			it("uses custom accent color when specified", async () => {
-				const openBrowser = vi.fn().mockResolvedValue(undefined);
-				const onSaveToken = vi.fn();
+				const openBrowser = mock().mockResolvedValue(undefined);
+				const onSaveToken = mock();
 				const testState = "test-state-custom-color";
 
 				const loginPromise = performLogin({

@@ -1,6 +1,7 @@
 {
 	"name": "@nocoo/base-cli",
 	"version": "0.3.5",
+	"packageManager": "bun@1.5.0",
 	"description": "Shared CLI infrastructure for hexly.ai projects",
 	"type": "module",
 	"main": "dist/index.js",
@@ -9,15 +10,16 @@
 		"dist"
 	],
 	"scripts": {
-		"build": "tsc",
-		"test": "vitest run",
-		"test:watch": "vitest",
-		"test:coverage": "vitest run --coverage",
-		"lint": "biome check --error-on-warnings .",
-		"lint:fix": "biome check --write .",
-		"prepare": "husky",
+		"build": "bun build --library src/index.ts --outdir dist",
+		"test": "bun test",
+		"test:watch": "bun test --watch",
+		"test:coverage": "bun test --coverage --coverage-reporter=text --coverage-reporter=lcov --coverage-dir=coverage",
+		"lint": "bun lint --no-script --max-warnings=0",
+		"lint:fix": "bun lint --no-script --fix",
+		"format": "bun fmt --no-script",
+		"format:check": "bun fmt --check --no-script",
 		"release": "bun scripts/release.ts",
-		"typecheck": "tsc --noEmit"
+		"typecheck": "bun check --no-script"
 	},
 	"dependencies": {
 		"citty": "^0.2.2",
@@ -26,12 +28,7 @@
 		"yocto-spinner": "1.2.2"
 	},
 	"devDependencies": {
-		"@biomejs/biome": "2.6.11",
-		"@types/node": "26.6.12",
-		"@vitest/coverage-v8": "5.1.2",
-		"husky": "^9.1.7",
-		"typescript": "^7.0.2",
-		"vitest": "5.1.2"
+		"@types/node": "26.6.12"
 	},
 	"keywords": [
 		"cli",
@@ -44,17 +41,5 @@
 	"repository": {
 		"type": "git",
 		"url": "https://github.com/nocoo/base-cli.git"
-	},
-	"lint-staged": {
-		"*.{ts,tsx,js,jsx,json}": [
-			"biome check --error-on-warnings --no-errors-on-unmatched"
-		]
-	},
-	"overrides": {
-		"nanoid": "^3.3.18",
-		"postcss": "^8.5.23",
-		"esbuild": "^0.28.1",
-		"vite": "7.3.8",
-		"source-map-js": "1.2.2"
 	}
 }

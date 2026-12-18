@@ -2,6 +2,7 @@
  * Tests for ConfigManager.
  */
 
+import { afterEach, beforeEach, describe, expect, it } from "bun:test";
 import {
 	existsSync,
 	mkdirSync,
@@ -12,7 +13,7 @@ import {
 } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
-import { afterEach, beforeEach, describe, expect, it } from "vitest";
+
 import { ConfigManager } from "./config.js";
 
 const UUID_RE =
@@ -113,7 +114,6 @@ describe("ConfigManager", () => {
 
 			const stats = statSync(manager.configPath);
 			// 0600 = 384 in decimal, but check just the permission bits
-			// biome-ignore lint/suspicious/noBitwiseOperators: POSIX file mode bitmask
 			expect(stats.mode & 0o777).toBe(0o600);
 		});
 

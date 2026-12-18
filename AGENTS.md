@@ -5,8 +5,10 @@ Docs: [README](README.md) · [CHANGELOG](CHANGELOG.md) · [Retrospective](Retros
 
 ## Commands & Pitfalls
 
-- Build: `bun run build` emits `dist/` and `.d.ts`; `bun run typecheck` excludes `**/*.test.ts` and produces no publishable artifact.
-- Tests: `bun run test:coverage` runs real loopback OAuth callback tests and requires no production credentials.
+- Build: `bun run build` runs `bun build --library src/index.ts --outdir dist` and emits `dist/index.js`, `dist/*.d.ts`, `dist/index.aot.ts`, and `dist/package.json`; `bun run typecheck` runs `bun check --no-script` (excludes `**/*.test.ts`).
+- Lint & Format: `bun run lint` (`bun lint --no-script --max-warnings=0`) and `bun run format:check` (`bun fmt --check --no-script`); config lives in `bunfig.toml`. Always pass `--no-script` when invoking `bun check`/`bun fmt`/`bun lint` directly to avoid recursing into `package.json` scripts.
+- Tests: `bun run test:coverage` runs `bun test` with real loopback OAuth callback tests and LCOV output (`coverage/lcov.info`); requires no production credentials.
+- Hooks: enable once per clone with `git config core.hooksPath .githooks`.
 - Release: `bun run release --dry-run` previews bump/changelog; `scripts/release.ts` omits `build` and passes `--no-verify` — fix both before publishing.
 
 ## Invariants
@@ -22,5 +24,6 @@ Docs: [README](README.md) · [CHANGELOG](CHANGELOG.md) · [Retrospective](Retros
 Follows `system1-quality` ([quality-slots.yml](.github/workflows/quality-slots.yml); `quality / Z1: Gate` required on `main`; no CD, local `npm publish` only).
 
 - `L2 Runtime`: `N/A` (not a Worker); `L3 Integration`: `N/A` (loopback HTTP in `L1`); `L4 E2E`: `N/A` (no browser UI); `P1 Package`: `planned` (pack/publint).
-- `L1 Unit`: >=90% stmts/funcs/lines, >=85% branches (`vitest.config.ts` excludes `scripts/**`, `src/index.ts` barrel, and `src/update-command.ts` known gap).
-- Local hooks (`.husky/`, via `prepare`): `pre-push` `G1`/`G2` inspect the working tree rather than stdin push refs (`planned` gap).
+- `L1 Unit`: aggregate >=90% lines/functions via `coverage/lcov.info` (excludes `**/*.test.ts`, `**/*.d.ts`, `src/index.ts` barrel, and `src/update-command.ts` known gap). Bun 1.5 ignores `/* v8 ignore */` comments and omits `BRF`/`BRH` branch records in LCOV.
+- `S1`/`S2`: `@types/node` remains required for `node:*` imports and `NodeJS.ErrnoException` under `lib: ["ES2022"]`. `import/extensions` is enforced by `bun check --no-script` (`NodeNext`), not `bun lint`.
+- Local hooks (`.githooks/`): `pre-push` `G1`/`G2` inspect the working tree rather than stdin push refs (`planned` gap).

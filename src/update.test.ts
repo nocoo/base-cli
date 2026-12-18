@@ -2,7 +2,8 @@
  * Tests for update command utilities.
  */
 
-import { describe, expect, it, vi } from "vitest";
+import { describe, expect, it, mock } from "bun:test";
+
 import {
 	detectPackageManager,
 	getLatestVersion,
@@ -12,7 +13,7 @@ import {
 describe("update", () => {
 	describe("detectPackageManager", () => {
 		it("returns bun when package is in bun global list", () => {
-			const mockExec = vi.fn((cmd: string) => {
+			const mockExec = mock((cmd: string) => {
 				if (cmd.includes("bun pm ls -g")) {
 					return "@nocoo/test-cli@1.0.0";
 				}
@@ -24,7 +25,7 @@ describe("update", () => {
 		});
 
 		it("returns pnpm when package is in pnpm global list", () => {
-			const mockExec = vi.fn((cmd: string) => {
+			const mockExec = mock((cmd: string) => {
 				if (cmd.includes("bun pm ls -g")) {
 					return ""; // not in bun
 				}
@@ -39,7 +40,7 @@ describe("update", () => {
 		});
 
 		it("returns yarn when package is in yarn global list", () => {
-			const mockExec = vi.fn((cmd: string) => {
+			const mockExec = mock((cmd: string) => {
 				if (cmd.includes("bun pm ls -g")) {
 					return "";
 				}
@@ -57,7 +58,7 @@ describe("update", () => {
 		});
 
 		it("returns npm when package is in npm global list", () => {
-			const mockExec = vi.fn((cmd: string) => {
+			const mockExec = mock((cmd: string) => {
 				if (cmd.includes("bun pm ls -g")) {
 					return "";
 				}
@@ -78,7 +79,7 @@ describe("update", () => {
 		});
 
 		it("returns null when package is not found in any manager", () => {
-			const mockExec = vi.fn((_cmd: string) => {
+			const mockExec = mock((_cmd: string) => {
 				return ""; // empty output, package not found
 			});
 
@@ -87,7 +88,7 @@ describe("update", () => {
 		});
 
 		it("handles exec errors gracefully", () => {
-			const mockExec = vi.fn((_cmd: string) => {
+			const mockExec = mock((_cmd: string) => {
 				throw new Error("Command failed");
 			});
 
@@ -98,7 +99,7 @@ describe("update", () => {
 
 	describe("getLatestVersion", () => {
 		it("fetches latest version from npm registry", async () => {
-			const mockFetch = vi.fn().mockResolvedValue({
+			const mockFetch = mock().mockResolvedValue({
 				ok: true,
 				json: async () => ({ version: "2.0.0" }),
 			});
@@ -111,7 +112,7 @@ describe("update", () => {
 		});
 
 		it("returns null when fetch fails", async () => {
-			const mockFetch = vi.fn().mockResolvedValue({
+			const mockFetch = mock().mockResolvedValue({
 				ok: false,
 				status: 404,
 			});
@@ -121,7 +122,7 @@ describe("update", () => {
 		});
 
 		it("returns null when fetch throws", async () => {
-			const mockFetch = vi.fn().mockRejectedValue(new Error("Network error"));
+			const mockFetch = mock().mockRejectedValue(new Error("Network error"));
 
 			const result = await getLatestVersion("@nocoo/test-cli", mockFetch);
 			expect(result).toBeNull();

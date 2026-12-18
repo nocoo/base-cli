@@ -193,8 +193,7 @@ export class ConfigManager<T extends Record<string, unknown>> {
 		// 2. Migrate from legacy per-env config if present
 		const config = this.read();
 		const legacyDeviceId = (config as Record<string, unknown>).deviceId as
-			| string
-			| undefined;
+			string | undefined;
 		const deviceId = legacyDeviceId ?? randomUUID();
 
 		// 3. Write shared device file
