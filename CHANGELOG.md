@@ -2,6 +2,12 @@
 
 All notable changes to this project will be documented in this file.
 
+## [0.3.5] - 2026-12-19
+
+### Changed
+
+- Upgrade CI Node.js to 26.15.1 (CVE-2026-143945) and base-ci to v2026.27.
+
 ## [0.3.0] - 2026-07-17
 
 ### Breaking Changes
