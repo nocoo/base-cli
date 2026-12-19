@@ -2,6 +2,12 @@
 
 All notable changes to this project will be documented in this file.
 
+## [0.3.7] - 2026-12-19
+
+### Changed
+
+- Replace `consola` runtime dependency with a built-in consola-compatible logger and remove `consola` from package keywords and lockfile.
+
 ## [0.3.6] - 2026-12-19
 
 ### Changed
