@@ -1,8 +1,31 @@
 import { describe, expect, it } from "bun:test";
 
-import { createLogger, formatDate, formatDuration, formatSize } from "./log.js";
+import {
+	consola,
+	createLogger,
+	formatDate,
+	formatDuration,
+	formatSize,
+} from "./log.js";
 
 const DATE_FORMAT_RE = /^\d{4}-\d{2}-\d{2} \d{2}:\d{2}$/u;
+
+function createCaptureStream() {
+	const chunks: string[] = [];
+	const stream = {
+		write(chunk: string) {
+			chunks.push(chunk);
+			return true;
+		},
+	} as unknown as NodeJS.WriteStream;
+	return {
+		stream,
+		output: () => chunks.join(""),
+		clear: () => {
+			chunks.length = 0;
+		},
+	};
+}
 
 describe("log", () => {
 	describe("createLogger", () => {
@@ -14,16 +37,137 @@ describe("log", () => {
 			expect(typeof logger.warn).toBe("function");
 			expect(typeof logger.error).toBe("function");
 			expect(typeof logger.start).toBe("function");
+			expect(typeof logger.log).toBe("function");
+			expect(typeof logger.debug).toBe("function");
+			expect(typeof logger.box).toBe("function");
+			expect(typeof logger.withTag).toBe("function");
 		});
 
-		it("creates a logger with custom name", () => {
+		it("creates a logger with custom name and tags output", () => {
+			const stdout = createCaptureStream();
 			const logger = createLogger({ name: "test-cli" });
-			expect(logger).toBeDefined();
+			logger.options.stdout = stdout.stream;
+			logger.options.formatOptions = { colors: false };
+
+			logger.info("hello %s", "world");
+			expect(stdout.output()).toContain("[test-cli]");
+			expect(stdout.output()).toContain("hello world");
 		});
 
-		it("creates a logger with custom level", () => {
-			const logger = createLogger({ level: 0 }); // silent
-			expect(logger).toBeDefined();
+		it("respects log level and level getter/setter", () => {
+			const stdout = createCaptureStream();
+			const stderr = createCaptureStream();
+			const logger = createLogger({ level: 0 });
+			logger.options.stdout = stdout.stream;
+			logger.options.stderr = stderr.stream;
+			logger.options.formatOptions = { colors: false };
+
+			expect(logger.level).toBe(0);
+			logger.info("hidden info");
+			logger.warn("hidden warn");
+			logger.box("hidden box");
+			logger.error("shown error");
+			expect(stdout.output()).toBe("");
+			expect(stderr.output()).toContain("shown error");
+
+			logger.level = 5;
+			expect(logger.level).toBe(5);
+			logger.debug("shown debug");
+			logger.trace("shown trace");
+			logger.log("plain log");
+			expect(stdout.output()).toContain("shown debug");
+			expect(stdout.output()).toContain("shown trace");
+			expect(stdout.output()).toContain("plain log");
+
+			stdout.clear();
+			logger.withTag("sub").success("tagged ok");
+			expect(stdout.output()).toContain("[sub]");
+			expect(stdout.output()).toContain("tagged ok");
+		});
+
+		it("routes warn/error/fatal to stderr and info/success/box to stdout", () => {
+			const stdout = createCaptureStream();
+			const stderr = createCaptureStream();
+			const logger = createLogger();
+			logger.options.stdout = stdout.stream;
+			logger.options.stderr = stderr.stream;
+
+			logger.warn("careful");
+			logger.fatal("boom");
+			expect(stdout.output()).toBe("");
+			expect(stderr.output()).toContain("careful");
+			expect(stderr.output()).toContain("boom");
+
+			logger.info("heads up");
+			logger.success("done");
+			expect(stdout.output()).toContain("heads up");
+			expect(stdout.output()).toContain("done");
+		});
+	});
+
+	describe("consola singleton", () => {
+		it("honors mutable options.stdout redirection", () => {
+			const prevStdout = consola.options.stdout;
+			const prevFormat = consola.options.formatOptions;
+			const captured = createCaptureStream();
+			try {
+				consola.options.stdout = captured.stream;
+				consola.options.formatOptions = { colors: false };
+				consola.info("redirected");
+				expect(captured.output()).toContain("redirected");
+			} finally {
+				consola.options.stdout = prevStdout;
+				consola.options.formatOptions = prevFormat;
+			}
+		});
+
+		it("renders box for single string and option object", () => {
+			const stdout = createCaptureStream();
+			const logger = createLogger();
+			logger.options.stdout = stdout.stream;
+			logger.options.formatOptions = { colors: false };
+
+			logger.box("hello");
+			expect(stdout.output()).toContain("hello");
+			expect(stdout.output()).toContain("┌");
+			expect(stdout.output()).toContain("┘");
+
+			stdout.clear();
+			logger.box("line %d", 1);
+			expect(stdout.output()).toContain("line 1");
+
+			stdout.clear();
+			logger.box({
+				title: "Summary",
+				message: "Line 1\nLine 2",
+				style: { borderColor: "green", marginLeft: 0, padding: 1 },
+			});
+			const boxed = stdout.output();
+			expect(boxed).toContain("Summary");
+			expect(boxed).toContain("Line 1");
+			expect(boxed).toContain("Line 2");
+			expect(boxed).toContain("┌─ Summary");
+
+			stdout.clear();
+			logger.box({ title: "OnlyTitle" });
+			expect(stdout.output()).toContain("OnlyTitle");
+
+			stdout.clear();
+			logger.options.formatOptions = { colors: true };
+			logger.box({
+				title: "Styled",
+				message: "OK",
+				style: { borderColor: "red", marginTop: 0, marginBottom: 0 },
+			});
+			expect(stdout.output()).toContain("Styled");
+			expect(stdout.output()).toContain("OK");
+
+			stdout.clear();
+			logger.box({
+				message: "UnknownColor",
+				style: { borderColor: "custom" },
+			});
+			expect(stdout.output()).toContain("UnknownColor");
 		});
 	});
 

@@ -6,7 +6,7 @@
  * - Browser-based OAuth login flow
  * - Update command helpers
  * - Version utilities
- * - Logging (consola wrapper)
+ * - Logging (consola-compatible logger)
  * - Cross-platform browser opening
  */
 

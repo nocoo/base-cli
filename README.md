@@ -14,7 +14,7 @@
 - **Update Helpers** — 自动检测 bun/pnpm/yarn/npm，查询 npm registry 最新版本
 - **Version Utils** — 从 package.json 读取版本，语义化版本比较
 - **Browser** — 跨平台打开浏览器（macOS/Windows/Linux）
-- **Log** — consola 封装，formatDuration/formatSize/formatDate 格式化工具
+- **Log** — 兼容 consola 接口的零依赖日志器，formatDuration/formatSize/formatDate 格式化工具
 
 ## 使用
 
@@ -96,7 +96,7 @@ Vitest 覆盖配置、版本、更新与日志工具，以及实际 loopback HTT
 | 层 | 技术 |
 |---|------|
 | CLI 框架 | [citty](https://github.com/unjs/citty) |
-| 日志 | [consola](https://github.com/unjs/consola) |
+| 日志 | 内置（兼容 consola 接口） |
 | 颜色 | [picocolors](https://github.com/alexeyraspopov/picocolors) |
 | 进度 | [yocto-spinner](https://github.com/sindresorhus/yocto-spinner) |
 | 测试 | [Vitest](https://vitest.dev) |

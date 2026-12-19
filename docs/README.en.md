@@ -14,7 +14,7 @@
 - **Update helpers**: detect Bun/pnpm/Yarn/npm and query the npm registry for versions.
 - **Version utilities**: read package versions and compare semantic versions.
 - **Browser**: open URLs on macOS, Windows and Linux.
-- **Logging**: consola plus duration, size and date formatting.
+- **Logging**: zero-dependency consola-compatible logger plus duration, size and date formatting.
 
 ## Usage
 
@@ -96,7 +96,7 @@ Vitest covers configuration, version, update and logging utilities, including re
 | Technology | Role |
 | --- | --- |
 | citty | CLI command framework |
-| consola | Logging |
+| Built-in (consola-compatible) | Logging |
 | picocolors | Terminal colors |
 | yocto-spinner | Progress indicators |
 | Vitest | Tests |
