@@ -2,6 +2,13 @@
 
 All notable changes to this project will be documented in this file.
 
+## [0.3.6] - 2026-12-19
+
+### Changed
+
+- Migrate tooling to Bun 1.5.0 native check, fmt, lint, test, and `--library` build; replace husky/lint-staged with `.githooks/`.
+- Switch CI quality slots to `base-ci` `v2026.28` (`bun-check`, `bun-lint-fmt`, `bun-test`).
+
 ## [0.3.5] - 2026-12-19
 
 ### Changed

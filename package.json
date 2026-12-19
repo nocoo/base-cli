@@ -1,6 +1,6 @@
 {
 	"name": "@nocoo/base-cli",
-	"version": "0.3.5",
+	"version": "0.3.6",
 	"packageManager": "bun@1.5.0",
 	"description": "Shared CLI infrastructure for hexly.ai projects",
 	"type": "module",
