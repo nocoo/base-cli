@@ -2,6 +2,12 @@
 
 All notable changes to this project will be documented in this file.
 
+## [0.3.8] - 2026-12-20
+
+### Changed
+
+- Align `scripts.check` with pure static S1+S2 checks (`bun fmt --check --no-script && bun lint --no-script --max-warnings=0 && bun run typecheck`), make `scripts.format` read-only, and add `scripts.format:write`.
+
 ## [0.3.7] - 2026-12-19
 
 ### Changed
