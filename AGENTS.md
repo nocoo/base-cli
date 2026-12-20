@@ -6,7 +6,7 @@ Docs: [README](README.md) · [CHANGELOG](CHANGELOG.md) · [Retrospective](Retros
 ## Commands & Pitfalls
 
 - Build: `bun run build` runs `bun build --library src/index.ts --outdir dist` and emits `dist/index.js`, `dist/*.d.ts`, `dist/index.aot.ts`, and `dist/package.json`; `bun run typecheck` runs `bun check --no-script` (excludes `**/*.test.ts`).
-- Lint & Format: `bun run lint` (`bun lint --no-script --max-warnings=0`) and `bun run format:check` (`bun fmt --check --no-script`); config lives in `bunfig.toml`. Always pass `--no-script` when invoking `bun check`/`bun fmt`/`bun lint` directly to avoid recursing into `package.json` scripts.
+- Static Checks: `bun run check` (`bun fmt --check --no-script && bun lint --no-script --max-warnings=0 && bun run typecheck`), `bun run lint` (`bun lint --no-script --max-warnings=0`), `bun run format` (`bun fmt --check --no-script`), and `bun run format:write` (`bun fmt --no-script`); config lives in `bunfig.toml`. Always pass `--no-script` when invoking `bun check`/`bun fmt`/`bun lint` directly to avoid recursing into `package.json` scripts.
 - Tests: `bun run test:coverage` runs `bun test` with real loopback OAuth callback tests and LCOV output (`coverage/lcov.info`); requires no production credentials.
 - Hooks: enable once per clone with `git config core.hooksPath .githooks`.
 - Release: `bun run release --dry-run` previews bump/changelog; `scripts/release.ts` omits `build` and passes `--no-verify` — fix both before publishing.

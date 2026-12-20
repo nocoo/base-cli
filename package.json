@@ -16,8 +16,9 @@
 		"test:coverage": "bun test --coverage --coverage-reporter=text --coverage-reporter=lcov --coverage-dir=coverage",
 		"lint": "bun lint --no-script --max-warnings=0",
 		"lint:fix": "bun lint --no-script --fix",
-		"format": "bun fmt --no-script",
-		"format:check": "bun fmt --check --no-script",
+		"format": "bun fmt --check --no-script",
+		"format:write": "bun fmt --no-script",
+		"check": "bun fmt --check --no-script && bun lint --no-script --max-warnings=0 && bun run typecheck",
 		"release": "bun scripts/release.ts",
 		"typecheck": "bun check --no-script"
 	},
